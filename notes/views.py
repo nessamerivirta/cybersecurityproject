@@ -4,6 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from .models import Note
 from django.db import connection
+from django.contrib.auth.views import LoginView
+from django.core.cache import cache
+from django.http import HttpResponse
 
 @login_required
 def index(request):
@@ -34,8 +37,8 @@ def index(request):
 
         notes = Note.objects.filter(id__in=ids)
 
-    # Fix: Use Django's filter() method instead of raw SQL
-    # notes = Note.objects.filter(owner=request.user, title__icontains=search)
+        # Fix: Use Django's filter() method instead of raw SQL
+        # notes = Note.objects.filter(owner=request.user, title__icontains=search)
 
     return render(request, "notes/index.html", {"notes": notes})
 
@@ -50,3 +53,23 @@ def register(request):
         form = UserCreationForm()
 
     return render(request, "notes/register.html", {"form": form})
+
+# Fix: Limit failed login attempts
+class LimitedLoginView(LoginView):
+    template_name = "notes/login.html"
+
+    def post(self, request, *args, **kwargs):
+        key = f"attempts_{request.POST.get('username', '')}"
+        attempts = cache.get(key, 0)
+
+        if attempts >= 5:
+            return HttpResponse("Too many login attempts", status=429)
+
+        response = super().post(request, *args, **kwargs)
+
+        if response.status_code == 200:
+            cache.set(key, attempts + 1, 300)
+        else:
+            cache.delete(key)
+
+        return response

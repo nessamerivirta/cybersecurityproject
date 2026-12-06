@@ -17,12 +17,19 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path, include
+from notes.views import LimitedLoginView
 
 urlpatterns = [
     path('notes/', include('notes.urls')),
+    # Flaw: Identification and Authentication Failures
+    # Issue: Login attempts are not limited
     path('login/', auth_views.LoginView.as_view(
-        template_name='notes/login.html'
+            template_name='notes/login.html'
     ), name='login'),
+
+    # Fix: Limit failed login attempts
+    # path('login/', LimitedLoginView.as_view(), name='login'),
+
     path('admin/', admin.site.urls),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
 ]
