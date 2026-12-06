@@ -7,6 +7,8 @@ from django.db import connection
 from django.contrib.auth.views import LoginView
 from django.core.cache import cache
 from django.http import HttpResponse
+import logging
+from django.contrib.auth.signals import user_login_failed
 
 @login_required
 def index(request):
@@ -73,3 +75,12 @@ class LimitedLoginView(LoginView):
             cache.delete(key)
 
         return response
+    
+# Flaw: Security Logging and Monitoring Failures
+# Issue: Failed login attempts are not logged as security events
+
+# Fix: Log failed login attempts
+# def log_failed_login(sender, credentials, request, **kwargs):
+#    logging.warning("Failed login attempt: %s", credentials.get("username"))
+
+# user_login_failed.connect(log_failed_login)
